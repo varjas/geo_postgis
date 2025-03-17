@@ -293,4 +293,107 @@ defmodule Geo.Ecto.Test do
       [cross_point, Enum.at(coordinates2, 1)]
     ]
   end
+
+  describe "st_crosses" do
+    test "multipoint crosses linestring" do
+      multipoint = %Geo.MultiPoint{
+        coordinates: [{0, 0}, {1, 1}, {2, 2}],
+        srid: 4326
+      }
+      linestring = %Geo.LineString{
+        coordinates: [{0, 1}, {2, 1}],
+        srid: 4326
+      }
+
+      Repo.insert(%LocationMulti{name: "multipoint", geom: multipoint})
+      Repo.insert(%LocationMulti{name: "linestring", geom: linestring})
+
+      query = from l1 in LocationMulti,
+        join: l2 in LocationMulti,
+        on: true,
+        where: l1.name == "multipoint" and l2.name == "linestring",
+        select: st_crosses(l1.geom, l2.geom)
+
+      assert Repo.one(query)
+    end
+
+    test "multipoint crosses polygon" do
+      polygon = %Geo.Polygon{
+        coordinates: [[{0, 0}, {2, 0}, {2, 2}, {0, 2}, {0, 0}]],
+        srid: 4326
+      }
+      crossing_multipoint = %Geo.MultiPoint{
+        coordinates: [{1, 1}, {3, 3}],
+        srid: 4326
+      }
+      not_crossing_multipoint = %Geo.MultiPoint{
+        coordinates: [{0, 0}, {1, 1}],
+        srid: 4326
+      }
+
+      Repo.insert(%LocationMulti{name: "crossing", geom: crossing_multipoint})
+      Repo.insert(%LocationMulti{name: "not_crossing", geom: not_crossing_multipoint})
+      Repo.insert(%LocationMulti{name: "polygon", geom: polygon})
+
+      query = from l1 in LocationMulti,
+        join: l2 in LocationMulti,
+        on: true,
+        where: l1.name == "crossing" and l2.name == "polygon",
+        select: st_crosses(l1.geom, l2.geom)
+
+      assert Repo.one(query)
+
+      query = from l1 in LocationMulti,
+        join: l2 in LocationMulti,
+        on: true,
+        where: l1.name == "not_crossing" and l2.name == "polygon",
+        select: st_crosses(l1.geom, l2.geom)
+
+      refute Repo.one(query)
+    end
+
+    test "linestring crosses polygon" do
+      linestring = %Geo.LineString{
+        coordinates: [{-1, 1}, {3, 1}],
+        srid: 4326
+      }
+      polygon = %Geo.Polygon{
+        coordinates: [[{0, 0}, {2, 0}, {2, 2}, {0, 2}, {0, 0}]],
+        srid: 4326
+      }
+
+      Repo.insert(%LocationMulti{name: "linestring", geom: linestring})
+      Repo.insert(%LocationMulti{name: "polygon", geom: polygon})
+
+      query = from l1 in LocationMulti,
+        join: l2 in LocationMulti,
+        on: true,
+        where: l1.name == "linestring" and l2.name == "polygon",
+        select: st_crosses(l1.geom, l2.geom)
+
+      assert Repo.one(query)
+    end
+
+    test "linestring crosses linestring" do
+      linestring1 = %Geo.LineString{
+        coordinates: [{0, 0}, {2, 2}],
+        srid: 4326
+      }
+      linestring2 = %Geo.LineString{
+        coordinates: [{0, 2}, {2, 0}],
+        srid: 4326
+      }
+
+      Repo.insert(%LocationMulti{name: "linestring1", geom: linestring1})
+      Repo.insert(%LocationMulti{name: "linestring2", geom: linestring2})
+
+      query = from l1 in LocationMulti,
+        join: l2 in LocationMulti,
+        on: true,
+        where: l1.name == "linestring1" and l2.name == "linestring2",
+        select: st_crosses(l1.geom, l2.geom)
+
+      assert Repo.one(query)
+    end
+  end
 end
