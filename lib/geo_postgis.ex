@@ -460,7 +460,30 @@ defmodule Geo.PostGIS do
     quote do: fragment("ST_Node(?)", unquote(geometry))
   end
 
+  defmacro st_line_merge(geometry) do
+    quote do: fragment("ST_LineMerge(?)", unquote(geometry))
+  end
+
+  # Some PostGIS versions don't support the directed parameter
+  # This version attempts to use the directed parameter with a fallback
   defmacro st_line_merge(geometry, directed) do
-    quote do: fragment("ST_LineMerge(?, ?::boolean)", unquote(geometry), unquote(directed))
+    quote do
+      fragment(
+        """
+        CASE 
+          WHEN EXISTS (
+            SELECT 1 FROM pg_proc 
+            WHERE proname = 'st_linemerge' 
+            AND pronargs = 2
+          ) 
+          THEN ST_LineMerge(?, ?::boolean) 
+          ELSE ST_LineMerge(?)
+        END
+        """,
+        unquote(geometry),
+        unquote(directed),
+        unquote(geometry)
+      )
+    end
   end
 end
