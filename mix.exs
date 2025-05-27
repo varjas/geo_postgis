@@ -33,7 +33,8 @@ defmodule GeoPostgis.Mixfile do
       {:ecto, "~> 3.0", optional: true},
       {:ecto_sql, "~> 3.0", optional: true, only: :test},
       {:poison, "~> 2.2 or ~> 3.0 or ~> 4.0 or ~> 5.0 or ~> 6.0", optional: true},
-      {:jason, "~> 1.2", optional: true}
+      {:jason, "~> 1.2", optional: true},
+      {:benchee, "~> 1.4", only: [:dev, :test]},
     ]
   end
 
