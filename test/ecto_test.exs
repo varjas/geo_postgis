@@ -739,4 +739,44 @@ defmodule Geo.Ecto.Test do
       assert result.coordinates == {42.0, 42.0}
     end
   end
+
+  describe "st_has_m" do
+    test "returns true for geometries with M dimension" do
+      query =
+        from(
+          _p in fragment("(SELECT 1)"),
+          select: st_has_m(fragment("ST_MakePoint(0, 0, 0, 1)"))
+        )
+
+      result = Repo.one(query)
+      assert result == true
+    end
+
+    test "returns false for geometries without M dimension" do
+      point = %Geo.Point{coordinates: {0, 0}, srid: 4326}
+
+      Repo.insert(%LocationMulti{name: "regular_point", geom: point})
+
+      query =
+        from(
+          p in LocationMulti,
+          where: p.name == "regular_point",
+          select: st_has_m(p.geom)
+        )
+
+      result = Repo.one(query)
+      assert result == false
+    end
+
+    test "works with measured linestring" do
+      query =
+        from(
+          _p in fragment("(SELECT 1)"),
+          select: st_has_m(fragment("ST_GeomFromText('LINESTRINGM(0 0 1, 1 1 2)')"))
+        )
+
+      result = Repo.one(query)
+      assert result == true
+    end
+  end
 end
