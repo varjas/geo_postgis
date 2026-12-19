@@ -983,6 +983,76 @@ defmodule Geo.Ecto.Test do
     end
   end
 
+  describe "st_add_measure" do
+    test "adds measure values to a linestring" do
+      line = %Geo.LineString{
+        coordinates: [{1, 0}, {2, 0}, {4, 0}],
+        srid: 4326
+      }
+
+      Repo.insert(%LocationMulti{name: "add_measure_test", geom: line})
+
+      query =
+        from(location in LocationMulti,
+          where: location.name == "add_measure_test",
+          select: st_as_text(st_add_measure(location.geom, 1, 4))
+        )
+
+      assert Repo.one(query) == "LINESTRING M (1 0 1,2 0 2,4 0 4)"
+    end
+
+    test "adds measure values to a 3D linestring" do
+      line = %Geo.LineStringZ{
+        coordinates: [{1, 0, 4}, {2, 0, 4}, {4, 0, 4}],
+        srid: 4326
+      }
+
+      Repo.insert(%LocationMulti{name: "add_measure_3d_test", geom: line})
+
+      query =
+        from(location in LocationMulti,
+          where: location.name == "add_measure_3d_test",
+          select: st_as_text(st_add_measure(location.geom, 10, 40))
+        )
+
+      assert Repo.one(query) == "LINESTRING ZM (1 0 4 10,2 0 4 20,4 0 4 40)"
+    end
+
+    test "overwrites existing measure values" do
+      line = %Geo.LineStringM{
+        coordinates: [{1, 0, 4}, {2, 0, 4}, {4, 0, 4}],
+        srid: 4326
+      }
+
+      Repo.insert(%LocationMulti{name: "existing_measure_test", geom: line})
+
+      query =
+        from(location in LocationMulti,
+          where: location.name == "existing_measure_test",
+          select: st_as_text(st_add_measure(location.geom, 10, 40))
+        )
+
+      assert Repo.one(query) == "LINESTRING M (1 0 10,2 0 20,4 0 40)"
+    end
+
+    test "interpolates measure values along the line" do
+      line = %Geo.LineString{
+        coordinates: [{0, 0}, {5, 0}, {10, 0}],
+        srid: 4326
+      }
+
+      Repo.insert(%LocationMulti{name: "add_measure_interpolation_test", geom: line})
+
+      query =
+        from(location in LocationMulti,
+          where: location.name == "add_measure_interpolation_test",
+          select: st_m(st_line_interpolate_point(st_add_measure(location.geom, 0, 100), 0.5))
+        )
+
+      assert_in_delta Repo.one(query), 50.0, 0.1
+    end
+  end
+
   describe "st_is_collection/1" do
     test "returns true for a geometry collection" do
       collection = %Geo.GeometryCollection{

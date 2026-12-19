@@ -594,6 +594,16 @@ defmodule Geo.PostGIS do
             )
   end
 
+  defmacro st_add_measure(geometry, start_measure, end_measure) do
+    quote do:
+            fragment(
+              "ST_AddMeasure(?, ?, ?)",
+              unquote(geometry),
+              unquote(start_measure),
+              unquote(end_measure)
+            )
+  end
+
   @doc """
   A set-returning function (SRF) that extracts the components of a geometry. It returns a set of
   geometry_dump rows, each containing a geometry (geom field) and an array of integers (path field).
